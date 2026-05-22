@@ -1,0 +1,40 @@
+baseURL = 'https://analytistic.github.io/'
+locale = 'zh-cn'
+title = 'Alex Blog'
+theme = 'PaperMod'
+
+[params]
+  description = '记录日常学习'
+  defaultTheme = 'auto'
+  ShowReadingTime = true
+  ShowShareButtons = false
+  ShowPostNavLinks = true
+  ShowBreadCrumbs = false
+  ShowCodeCopyButtons = true
+  ShowWordCount = true
+
+[params.homeInfoParams]
+  Title = 'Alex Blog'
+  Content = '记录日常学习'
+
+[socialIcons]
+  [[params.socialIcons]]
+    name = 'github'
+    url = 'https://github.com/analytistic'
+
+[menu]
+  [[menu.main]]
+    identifier = 'posts'
+    name = '文章'
+    url = '/posts/'
+    weight = 1
+  [[menu.main]]
+    identifier = 'search'
+    name = '搜索'
+    url = '/search/'
+    weight = 2
+  [[menu.main]]
+    identifier = 'tags'
+    name = '标签'
+    url = '/tags/'
+    weight = 3
