@@ -1,0 +1,345 @@
+---
+title: "搭建这个 Blog：完整笔记"
+date: 2026-05-22
+draft: false
+tags: ["hugo", "github-pages", "blog", "workflow"]
+---
+
+<div class="warning">
+<p>本文详细记录了这个博客从零搭建的全过程——不只是步骤，而是每一步"为什么"以及各组件之间的关系。</p>
+</div>
+
+<h2>0. 整体架构</h2>
+
+<p>这个博客由四个层次组成：</p>
+
+<pre style="font-size:0.9em; line-height:1.8;">
+┌────────────────────────────────────────┐
+│  第4层：读者看到的网页                    │
+│  https://analytistic.github.io/        │
+├────────────────────────────────────────┤
+│  第3层：GitHub Pages（托管服务）          │
+│  GitHub 提供的免费静态文件服务器           │
+├────────────────────────────────────────┤
+│  第2层：Hugo（静态站点生成器）             │
+│  把 Markdown / HTML 转成完整网站          │
+├────────────────────────────────────────┤
+│  第1层：内容（你写的东西）                 │
+│  content/posts/ 下的 .md 或 .html       │
+└────────────────────────────────────────┘
+</pre>
+
+<p>每一层只依赖下一层，不越级。下面逐个拆解。</p>
+
+<hr />
+
+<h2>1. 什么是 GitHub Pages（github.io）</h2>
+
+<p><strong>GitHub Pages</strong> 是 GitHub 提供的一项免费静态网站托管服务。</p>
+
+<p>它的本质很简单：你有一个 GitHub 仓库，里面放 HTML/CSS/JS 文件。GitHub 在这台"服务器"上运行一个 Nginx（或同类软件），当你访问 <code>https://analytistic.github.io/xxx</code> 时，它找到仓库里对应的文件返回给浏览器。</p>
+
+<p>关键词：<strong>静态</strong>。这意味着没有数据库、没有后端语言（PHP/Python/Node），只有浏览器能直接理解的文件——HTML、CSS、JS。</p>
+
+<h3>两种 Pages 模式</h3>
+
+<table>
+<tr><th>仓库名</th><th>访问地址</th><th>限制</th></tr>
+<tr><td><code>analytistic.github.io</code></td><td><code>https://analytistic.github.io/</code></td><td>每个账户只能有一个</td></tr>
+<tr><td>任意名字（如 <code>blog</code>）</td><td><code>https://analytistic.github.io/blog/</code></td><td>可以建多个</td></tr>
+</table>
+
+<p>这里选了第一种，因为博客地址更短、更干净。</p>
+
+<h3>GitHub Pages 不做什么</h3>
+<ul>
+<li>不运行 Hugo / Jekyll（除非你主动触发）</li>
+<li>不编译代码</li>
+<li>不处理 Markdown（除非 Jekyll 原生集成）</li>
+<li>只做一件事：<strong>把仓库里的文件通过 HTTP 返回给浏览器</strong></li>
+</ul>
+
+<p>所以你需要一个步骤，把"你写的内容"变成"浏览器能读的 HTML"，然后放到仓库里。这就是 Hugo 的角色。</p>
+
+<hr />
+
+<h2>2. 什么是 Hugo</h2>
+
+<p><strong>Hugo</strong> 是一个用 Go 语言写的静态站点生成器（Static Site Generator, SSG）。</p>
+
+<p>它的核心功能极其简单：</p>
+
+<pre class="box">
+输入：content/ 目录下的 Markdown / HTML 文件 ＋ themes/ 下的主题模板
+输出：public/ 目录下的一整套静态网站（HTML + CSS + JS）
+</pre>
+
+<h3>具体来说 Hugo 做了什么</h3>
+
+<p>假设 <code>content/posts/blog-setup/index.html</code> 有这些内容：</p>
+<ul>
+<li>文章正文（你写的东西）</li>
+<li>文件头部的 Front Matter（标题、日期、标签等元数据）</li>
+</ul>
+
+<p>当运行 <code>hugo</code> 命令时：</p>
+
+<ol>
+<li>读取所有 content 文件</li>
+<li>读取主题模板（PaperMod 提供的 layout 文件）——决定了导航栏放哪、文章列表长什么样、代码块用什么颜色</li>
+<li>把内容注入到模板中，生成完整的 HTML 页面</li>
+<li>生成首页（自动收集所有文章，按日期排列）</li>
+<li>生成标签页、RSS 等</li>
+<li>全部写入 <code>public/</code> 目录</li>
+</ol>
+
+<p>所以 Hugo 是一个 <strong>编译工具</strong>——它把"素材"编译成"网站"。</p>
+
+<h3>Hugo 不做什么</h3>
+<ul>
+<li>不托管网站</li>
+<li>不提供服务器</li>
+<li>不处理用户评论</li>
+<li>没有数据库</li>
+</ul>
+
+<p>它只管生成文件，生成完了它的工作就结束了。</p>
+
+<hr />
+
+<h2>3. Markdown 和 HTML 的关系</h2>
+
+<h3>Markdown</h3>
+<p>一种轻量级标记语言。用简单的符号表示格式：</p>
+<ul>
+<li><code># 标题</code> → 一级标题</li>
+<li><code>**加粗**</code> → <strong>加粗</strong></li>
+<li><code>`代码`</code> → 行内代码</li>
+<li><code>``` </code> → 代码块</li>
+</ul>
+
+<p>优点是写起来快，缺点是表达能力有限（复杂的布局、表格样式、div 结构等都不好处理）。</p>
+
+<h3>HTML</h3>
+<p>超文本标记语言，浏览器原生理解。表达能力完整，但写起来啰嗦。</p>
+
+<h3>在这个博客里</h3>
+
+<pre class="box">
+你写的内容（.md 或 .html）
+        │
+        ▼
+Hugo 读取，提取 Front Matter（标题/日期/标签）
+        │
+        ▼
+注入主题模板，补充导航栏、页脚、样式
+        │
+        ▼
+输出完整 HTML 文件
+        │
+        ▼
+推送到 GitHub Pages 仓库
+        │
+        ▼
+用户浏览器访问 → 看到页面
+</pre>
+
+<p><strong>两种格式都可以</strong>，Hugo 对它们一视同仁。区别在于：</p>
+
+<ul>
+<li><strong>内容简单</strong>（纯文字、代码、列表）→ 用 Markdown，写起来快</li>
+<li><strong>内容复杂</strong>（表格、自定义样式、多栏布局）→ 用 HTML</li>
+</ul>
+
+<p>这篇笔记就是 HTML 写的，因为它包含大量表格、代码块、带样式的提示框等结构，Markdown 处理起来反而更麻烦。</p>
+
+<hr />
+
+<h2>4. Git 子模块（Submodule）</h2>
+
+<p>这个博客使用了 PaperMod 主题。安装方式有两种：</p>
+
+<table>
+<tr><th>方式</th><th>命令</th><th>特点</th></tr>
+<tr><td>子模块</td><td><code>git submodule add &lt;url&gt; themes/PaperMod</code></td><td>仓库只存一个链接，指向外部仓库的特定版本</td></tr>
+<tr><td>直接下载</td><td>把主题文件复制过来</td><td>仓库包含所有主题文件，没有外部依赖</td></tr>
+</table>
+
+<h3>为什么这里用了子模块</h3>
+
+<p>子模块的本质：你的仓库里不存主题文件的"副本"，而是存一个"指针"：</p>
+
+<pre>.gitmodules 的内容：
+[submodule "themes/PaperMod"]
+    path = themes/PaperMod
+    url = https://github.com/adityatelange/hugo-PaperMod.git</pre>
+
+<p>当你 <code>git clone</code> 这个仓库时，<code>themes/PaperMod/</code> 目录是空的。需要运行 <code>git submodule update --init --recursive</code> 才会从 GitHub 拉取主题文件。</p>
+
+<p>好处：</p>
+<ul>
+<li>你的仓库体积小（不存主题文件）</li>
+<li>主题更新时，可以 <code>git submodule update --remote</code> 拉取最新版本</li>
+<li>主题版本被锁定（不会因为上游更新而意外变化）</li>
+</ul>
+
+<p>坏处：</p>
+<ul>
+<li>克隆时需要额外一步</li>
+<li>对 Git 新手来说多了一个概念</li>
+</ul>
+
+<p>CI/CD 中也需要注意：GitHub Actions 里 clone 时要加上 <code>submodules: recursive</code> 参数才能正确拉取主题。</p>
+
+<hr />
+
+<h2>5. 完整的工作流</h2>
+
+<p>从写到上线，完整链路如下：</p>
+
+<h3>写文章（本地）</h3>
+
+<pre class="box">
+在 content/posts/ 下创建文件，有两种方式：
+
+方式一：单文件（适合 Markdown）
+  content/posts/xxx.md
+
+方式二：Page Bundle（适合 HTML，可附带图片等资源）
+  content/posts/xxx/
+    ├── index.html    ← 文章内容（或 index.md）
+    ├── image1.png    ← 文章中引用的图片
+    └── data.csv      ← 其他资源
+</pre>
+
+<p>每篇文章开头必须有 Front Matter：</p>
+
+<pre>---
+title: "文章标题"
+date: 2026-05-22
+draft: false        ← true 表示草稿，hugo 构建时不会包含
+tags: ["标签1", "标签2"]
+---</pre>
+
+<h3>预览（本地）</h3>
+
+<pre class="cmd">hugo server
+# 访问 http://localhost:1313/ 实时预览，改文件自动刷新</pre>
+
+<h3>构建（本地）</h3>
+
+<pre class="cmd">hugo --minify --gc
+# 生成最终文件到 public/ 目录
+# --minify 压缩 HTML/CSS/JS
+# --gc 运行垃圾回收</pre>
+
+<h3>部署（自动）</h3>
+
+<p>代码推送到 GitHub 后，GitHub Actions 自动执行以下步骤：</p>
+
+<pre>
+你 git push
+    │
+    ▼
+GitHub 检测到 main 分支有更新
+    │
+    ▼
+触发 .github/workflows/hugo-deploy.yml
+    │
+    ├── checkout 代码（含子模块）
+    ├── 安装 Hugo 0.161.1
+    ├── hugo --minify --gc  构建
+    ├── 上传 public/ 作为 Pages Artifact
+    └── GitHub Pages 部署服务上线
+    │
+    ▼
+几分钟后 https://analytistic.github.io/ 更新
+</pre>
+
+<h3>key point：Hugo 构建是在 GitHub 服务器上完成的</h3>
+
+<p>你的本地电脑上只需要写文章、预览。实际的构建和部署由 GitHub Actions 在云端执行。所以你本地甚至不需要安装 Hugo（虽然安装了更方便预览）。</p>
+
+<hr />
+
+<h2>6. GitHub Actions 配置详解</h2>
+
+<p>配置文件在 <code>.github/workflows/hugo-deploy.yml</code>：</p>
+
+<pre style="font-size:0.85em;">name: Deploy Hugo site to Pages
+
+on:
+  push:
+    branches: [main]     # 只有 push 到 main 才触发
+  workflow_dispatch:      # 允许手动触发
+
+# 需要 Pages 写入权限
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive   # ← 拉取子模块（主题）
+          fetch-depth: 0
+      - uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: '0.161.1'  # ← 与本地版本一致
+          extended: true
+      - run: hugo --minify --gc
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./public           # ← 上传构建产物
+
+  deploy:
+    needs: build
+    steps:
+      - uses: actions/deploy-pages@v4  # ← 部署到 GitHub Pages</pre>
+
+<hr />
+
+<h2>7. 目录结构总览</h2>
+
+<pre style="font-size:0.85em; line-height:1.7;">
+/
+├── .github/workflows/
+│   └── hugo-deploy.yml        # CI/CD 自动部署配置
+├── content/
+│   └── posts/
+│       ├── blog-setup/
+│       │   └── index.html      # 本文
+│       └── transformers5_loss_scaling/
+│           └── index.html      # 第一篇技术笔记
+├── themes/
+│   └── PaperMod/              # 主题（git 子模块）
+├── hugo.toml                  # 站点配置文件
+├── .gitignore                 # Git 忽略规则
+├── .gitmodules                # 子模块配置
+└── public/                    # 构建产物（被 gitignore 忽略）
+</pre>
+
+<hr />
+
+<h2>8. 你怎么和这个博客交互</h2>
+
+<p>用一句话总结你和这台电脑、GitHub、读者之间的关系：</p>
+
+<pre class="box">
+你（在 Claude Code 里告诉我） → 我写文章（.md 或 .html） → git push → GitHub Actions 构建 → GitHub Pages 上线 → 读者访问
+</pre>
+
+<p>接下来加新文章只需要：</p>
+<ol>
+<li>你告诉我写什么内容</li>
+<li>我在 <code>content/posts/</code> 下创建文件</li>
+<li>你运行 <code>git add . && git commit -m "xxx" && git push</code></li>
+<li>等 2 分钟，上线</li>
+</ol>
+
+<p>你也可以直接在 GitHub 网页上编辑，或者写本地 Markdown 文件后推上来。</p>
+
